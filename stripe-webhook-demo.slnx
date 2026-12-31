@@ -1,0 +1,4 @@
+<Solution>
+  <Project Path="WebhookDemo.csproj" />
+  <Project Path="WebhookDemo.Tests.csproj" />
+</Solution>
