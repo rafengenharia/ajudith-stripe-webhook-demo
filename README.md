@@ -61,8 +61,9 @@ return a retryable status.
 
 ## Layout
 
-Everything sits at the repository root on purpose: ten files, no folder structure to explain, and
-`dotnet build stripe-webhook-demo.slnx` builds the site and the tests together. Each project lists its
-own files explicitly, so the two live side by side without stepping on each other.
+Everything that is code sits at the repository root on purpose: ten source files, no folder structure
+to explain, and `dotnet build stripe-webhook-demo.slnx` builds the site and the tests together. Each
+project lists its own files explicitly, so the two live side by side without stepping on each other.
+The only paths outside the root are `AGENTS.md` and `.github/` (CI and the pull request template).
 
 Licence: MIT.
