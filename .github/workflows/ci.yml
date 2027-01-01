@@ -1,0 +1,89 @@
+name: ci
+
+# Restore, build and test on every pull request and on main.
+# SonarCloud analysis runs inside the same job (one build, one test run). On pull requests it is
+# blocking when the repository is configured for it: SONAR_TOKEN secret plus SONAR_ORGANIZATION and
+# SONAR_PROJECT_KEY variables. Without them the analysis steps are skipped, so forks and fresh clones
+# still get a green build. This demo has no coverage gate on purpose (see AGENTS.md).
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  build-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      SONAR_ORGANIZATION: ${{ vars.SONAR_ORGANIZATION }}
+      SONAR_PROJECT_KEY: ${{ vars.SONAR_PROJECT_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - name: Check SonarCloud configuration
+        id: cfg
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+        run: |
+          # Pull requests from forks and from Dependabot get no Actions secrets: analysis is skipped.
+          if [ -n "$SONAR_ORGANIZATION" ] && [ -n "$SONAR_PROJECT_KEY" ] && [ -n "$SONAR_TOKEN" ]; then
+            echo "enabled=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "SonarCloud not configured; skipping analysis."
+            echo "enabled=false" >> "$GITHUB_OUTPUT"
+          fi
+      # Installed outside the checkout: inside it the dotnet CLI finds two project files at the root
+      # and refuses to run a global tool install without being told which one to use.
+      - name: Install SonarCloud scanner
+        if: steps.cfg.outputs.enabled == 'true'
+        working-directory: ${{ runner.temp }}
+        run: dotnet tool install --global dotnet-sonarscanner --version 12.1.0
+      - name: Restore
+        run: dotnet restore stripe-webhook-demo.slnx
+      - name: Build
+        run: dotnet build stripe-webhook-demo.slnx -c Release
+      # The demo's test project is a Microsoft.Testing.Platform executable (xunit.v3 v4) and the README
+      # runs it with `dotnet run`. On the .NET 10 SDK `dotnet test` refuses the VSTest bridge, so the
+      # workflow runs the tests exactly the way a reader does.
+      - name: Test
+        run: dotnet run --project WebhookDemo.Tests.csproj -c Release --no-build
+      # SonarCloud analyses the demo's own code, not the test project: the xunit.v3 packages compile
+      # their own runner sources into a test project, and the scanner's instrumentation makes that
+      # compile fail on missing Xunit.Runner types. The tests already ran above, without the scanner
+      # active, so nothing is lost by analysing the app project alone.
+      - name: Sonar begin
+        if: steps.cfg.outputs.enabled == 'true'
+        continue-on-error: ${{ github.event_name != 'pull_request' }}
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          PR_BRANCH: ${{ github.head_ref }}
+          PR_BASE: ${{ github.base_ref }}
+          EVENT_NAME: ${{ github.event_name }}
+        run: |
+          PR_ARGS=()
+          if [ "$EVENT_NAME" = "pull_request" ]; then
+            PR_ARGS+=(/d:sonar.pullrequest.key="$PR_NUMBER" /d:sonar.pullrequest.branch="$PR_BRANCH" /d:sonar.pullrequest.base="$PR_BASE")
+          fi
+          dotnet sonarscanner begin /k:"$SONAR_PROJECT_KEY" /o:"$SONAR_ORGANIZATION" /d:sonar.token="$SONAR_TOKEN" \
+            /d:sonar.host.url="https://sonarcloud.io" /d:sonar.qualitygate.wait=true \
+            /d:sonar.dotnet.excludeTestProjects=true "${PR_ARGS[@]}"
+      - name: Build for SonarCloud
+        if: steps.cfg.outputs.enabled == 'true'
+        run: dotnet build WebhookDemo.csproj -c Release --no-restore
+      - name: Sonar end
+        if: steps.cfg.outputs.enabled == 'true'
+        continue-on-error: ${{ github.event_name != 'pull_request' }}
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+        run: dotnet sonarscanner end /d:sonar.token="$SONAR_TOKEN"
