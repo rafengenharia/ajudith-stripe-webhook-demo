@@ -82,7 +82,7 @@ jobs:
           fi
           dotnet sonarscanner begin /k:"$SONAR_PROJECT_KEY" /o:"$SONAR_ORGANIZATION" /d:sonar.token="$SONAR_TOKEN" \
             /d:sonar.host.url="https://sonarcloud.io" /d:sonar.qualitygate.wait=true \
-            /d:sonar.cs.roslyn.reportFilePaths= /d:sonar.dotnet.excludeTestProjects=true "${PR_ARGS[@]}"
+            /d:sonar.dotnet.excludeTestProjects=true "${PR_ARGS[@]}"
       - name: Build for SonarCloud
         if: steps.cfg.outputs.enabled == 'true'
         run: dotnet build WebhookDemo.csproj -c Release --no-restore
