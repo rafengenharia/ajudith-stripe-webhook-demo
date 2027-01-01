@@ -11,8 +11,9 @@ prospects before they read the kit.
 
 ## The law, in this order
 
-1. The demo stays runnable. `dotnet build stripe-webhook-demo.slnx` and `dotnet test` pass from a
-   clean clone, with no database, no network and no secret other than the test-mode webhook secret.
+1. The demo stays runnable. `dotnet build stripe-webhook-demo.slnx` and
+   `dotnet run --project WebhookDemo.Tests.csproj` pass from a clean clone, with no database, no
+   network and no secret other than the test-mode webhook secret.
 2. Test mode only. The program refuses a `whsec_live_` secret and never reads a Stripe API key.
    Nothing here may accept, log or commit a live key, a real customer id or PII.
 3. Documentation matches measured behaviour. When a README sentence or a code comment contradicts the
