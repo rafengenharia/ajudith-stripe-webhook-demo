@@ -67,8 +67,11 @@ jobs:
       # project without its package assets, the build restores it instead of failing on missing types.
       - name: Build
         run: dotnet build stripe-webhook-demo.slnx -c Release
+      # The demo's test project is a Microsoft.Testing.Platform executable (xunit.v3 v4) and the README
+      # runs it with `dotnet run`. On the .NET 10 SDK `dotnet test` refuses the VSTest bridge, so the
+      # workflow runs the tests exactly the way a reader does.
       - name: Test
-        run: dotnet test stripe-webhook-demo.slnx --no-build -c Release --logger "console;verbosity=normal"
+        run: dotnet run --project WebhookDemo.Tests.csproj -c Release --no-build
       - name: Sonar end
         if: steps.cfg.outputs.enabled == 'true'
         continue-on-error: ${{ github.event_name != 'pull_request' }}
