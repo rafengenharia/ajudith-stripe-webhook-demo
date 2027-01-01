@@ -2,7 +2,7 @@
 What changes, and why the demo is better for it.
 
 ## Checklist (write "n/a" with a reason where it does not apply)
-- [ ] The demo still builds and the tests pass from a clean clone (`dotnet build stripe-webhook-demo.slnx`, `dotnet test`).
+- [ ] The demo still builds and the tests pass from a clean clone (`dotnet build stripe-webhook-demo.slnx`, `dotnet run --project WebhookDemo.Tests.csproj`).
 - [ ] New or changed behaviour has a test that fails without this change.
 - [ ] README, comments and the PR body match the measured behaviour; nothing promised that the code does not do.
 - [ ] Test mode only: no live key, no real customer id, no PII, nothing secret in a log line.
