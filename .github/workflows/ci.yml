@@ -63,8 +63,10 @@ jobs:
             /d:sonar.host.url="https://sonarcloud.io" /d:sonar.qualitygate.wait=true "${PR_ARGS[@]}"
       - name: Restore
         run: dotnet restore stripe-webhook-demo.slnx
+      # No --no-restore on the build on purpose: if the solution-level restore leaves the test
+      # project without its package assets, the build restores it instead of failing on missing types.
       - name: Build
-        run: dotnet build stripe-webhook-demo.slnx --no-restore -c Release
+        run: dotnet build stripe-webhook-demo.slnx -c Release
       - name: Test
         run: dotnet test stripe-webhook-demo.slnx --no-build -c Release --logger "console;verbosity=normal"
       - name: Sonar end
