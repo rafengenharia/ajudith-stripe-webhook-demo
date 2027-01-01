@@ -42,8 +42,11 @@ jobs:
             echo "SonarCloud not configured; skipping analysis."
             echo "enabled=false" >> "$GITHUB_OUTPUT"
           fi
+      # Installed outside the checkout: inside it the dotnet CLI finds two project files at the root
+      # and refuses to run a global tool install without being told which one to use.
       - name: Install SonarCloud scanner
         if: steps.cfg.outputs.enabled == 'true'
+        working-directory: ${{ runner.temp }}
         run: dotnet tool install --global dotnet-sonarscanner --version 12.1.0
       - name: Sonar begin
         if: steps.cfg.outputs.enabled == 'true'
