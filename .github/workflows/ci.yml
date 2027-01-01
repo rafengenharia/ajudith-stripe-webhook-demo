@@ -48,10 +48,13 @@ jobs:
         if: steps.cfg.outputs.enabled == 'true'
         working-directory: ${{ runner.temp }}
         run: dotnet tool install --global dotnet-sonarscanner --version 12.1.0
+      # Restored per project on purpose: a solution-level restore of the .slnx reports the test project
+      # as up to date while leaving it without the xunit package assets, and the build then compiles
+      # WebhookTests.cs with no Xunit reference at all.
       - name: Restore
-        run: dotnet restore stripe-webhook-demo.slnx
-      # No --no-restore on the build on purpose: if the solution-level restore leaves the test
-      # project without its package assets, the build restores it instead of failing on missing types.
+        run: |
+          dotnet restore WebhookDemo.csproj
+          dotnet restore WebhookDemo.Tests.csproj
       - name: Build
         run: dotnet build stripe-webhook-demo.slnx -c Release
       # The demo's test project is a Microsoft.Testing.Platform executable (xunit.v3 v4) and the README
